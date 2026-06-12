@@ -1,0 +1,32 @@
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #282828; padding-bottom: 12px;">
+    <h2 style="margin: 0; font-size: 22px; color: #ffffff;">Library Tracks</h2>
+    <label style="margin-right: 20px; margin-left: auto;display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: bold; color: #b3b3b3; cursor: pointer; user-select: none; background: #1a1a1a; padding: 8px 16px; border-radius: 50px; border: 1px solid #282828; transition: border-color 0.2s;" onmouseover="this.style.borderColor='#535353';" onmouseout="this.style.borderColor='#282828';">
+        <input type="checkbox" id="master-select-all-box" onclick="toggleSelectAllTrackboxes(this)" 
+               style="transform: scale(1.15); accent-color: #00A4EF; cursor: pointer; margin: 0;">
+        <span>Select All</span>
+    </label>
+    <button class="btn" style="padding: 10px 28px; border-radius: 50px; border: 1px solid #727272; color: #ffffff; text-align: center; font-weight: bold; line-height: 1.2; background: transparent; cursor: pointer; outline: none; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.04)';" onmouseout="this.style.transform='none';" onclick="addSelectedToQueue()">
+        Add to Queue
+    </button>
+</div>
+
+<div id="library-list" style="display: flex; flex-direction: column; gap: 4px;">
+    {% for song in songs %}
+        <div class="spotify-track-row">
+            <div class="track-left-meta">
+                <input type="checkbox" class="song-checkbox" data-title="{{ song.title|escapejs }}" data-artist="{{ song.artist|join:', '|escapejs }}" data-url="{{ song.file_url|escapejs }}" style="transform: scale(1.15); accent-color: #00A4EF; cursor: pointer; margin-right: 5px;">
+                <a href="javascript:void(0);" hx-get="{% url 'song_detail' song.id %}?{{ request.META.QUERY_STRING }}" hx-target="#main-content-area" style="text-decoration: none; color: inherit; flex: 1; display: block; padding-right: 20px;">
+                    <div class="track-text-details">
+                        <h3>{{ song.title }}</h3>
+                        <p>{{ song.artist|join:", " }}</p>
+                    </div>
+                </a>
+            </div>
+            <div style="z-index: 10;">
+                <button class="spotify-play-btn" onclick="playSongDirectly('{{ song.title|escapejs }}', '{{ song.artist|join:', '|escapejs }}', '{{ song.file_url|escapejs }}')">▶</button>
+            </div>
+        </div>
+    {% empty %}
+        <p style="color: #b3b3b3; font-style: italic; text-align: center; margin-top: 40px;">Your library is empty or no songs match your filter criteria.</p>
+    {% endfor %}
+</div>

@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+{% load static %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cinco Household Music Player</title>
+    <script src="{% static 'core/js/htmx.min.js' %}"></script>
+    <style>
+        body {     
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            margin: 0; 
+            background-color: #000000;
+            color: #ffffff;
+            height: 100vh; 
+            display: flex; 
+            flex-direction: column; 
+            overflow: hidden; 
+        }
+
+        #main-workspace-layout { 
+            display: flex; 
+            flex: 1; 
+            overflow: hidden; 
+        }
+
+        #left-navigation-sidebar { 
+            width: 260px; 
+            background-color: #121212;
+            padding: 20px; 
+            box-sizing: border-box; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 10px; 
+            border-right: 1px solid #282828; 
+        }
+
+        .sidebar-menu-list { 
+            list-style-type: none; 
+            padding: 0; 
+            margin: 0px 0 0 0; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 16px; 
+        }
+
+        .sidebar-nav-item { 
+            display: flex; 
+            align-items: center; 
+            gap: 12px; 
+            font-size: 18px; 
+
+            color: #b3b3b3;
+            cursor: pointer; 
+            text-decoration: none;
+            transition: color 0.2s ease; 
+        }
+
+        .sidebar-nav-item:hover { 
+            color: #ffffff; 
+        }
+
+        #center-content-panel { 
+            flex: 1; 
+            background: linear-gradient(to bottom, #1f1f1f, #121212);
+            padding: 30px; 
+            overflow-y: auto;
+            box-sizing: border-box; 
+        }
+
+        .filter-section { 
+            background-color: #121212;
+            padding: 24px; 
+            border-radius: 8px; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4); 
+            margin-bottom: 24px; 
+            border: 1px solid #282828; 
+        }
+        
+
+        .filter-group label { 
+            display: block;
+            font-size: 11px; 
+            font-weight: bold; 
+            text-transform: uppercase; 
+            color: #a7a7a7;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+        
+
+        .filter-group input, .filter-group select { 
+            padding: 10px 14px; 
+            background-color: #282828;
+            color: #ffffff; 
+            border: 1px solid transparent; 
+            border-radius: 4px; 
+            font-size: 14px; 
+            outline: none; 
+            box-sizing: border-box;
+            transition: border-color 0.2s;
+        }
+        
+        .filter-group input:focus, .filter-group select:focus {
+            border-color: #535353;
+        }
+        
+        .genre-filter-chip { 
+            padding: 6px 16px; 
+            background-color: #282828; 
+            border-radius: 20px;
+            font-size: 13px; 
+            font-weight: 600; 
+            cursor: pointer; 
+            display: flex; 
+            align-items: center; 
+            gap: 8px; 
+            user-select: none;
+            border: 1px solid transparent;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+        
+        .genre-filter-chip:hover {
+            background-color: #3e3e3e;
+        }
+        
+        .genre-filter-chip input[type="checkbox"] { 
+            accent-color: #00A4EF;
+            margin: 0;
+            cursor: pointer;
+        }
+
+        .spotify-track-row { 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            padding: 12px 16px; 
+            border-radius: 4px; 
+            background-color: transparent;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            transition: background-color 0.2s ease; 
+        }
+
+        .spotify-track-row:hover { 
+            background-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .track-left-meta {
+            display: flex; 
+            align-items: center; 
+            gap: 16px; 
+            flex: 1;
+        }
+
+        .track-text-details h3 {
+            margin: 0; 
+            font-size: 15px; 
+            color: #ffffff; 
+            font-weight: 500;
+        }
+
+        .track-text-details p {
+            margin: 4px 0 0 0; 
+            font-size: 13px; 
+            color: #b3b3b3;
+        }
+
+        .spotify-play-btn {
+            background: none;
+            border: none;
+            color: #9a9a9a;
+            font-size: 20px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            padding: 5px;
+        }
+
+        .spotify-play-btn:hover {
+            transform: scale(1.15);
+        }
+
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .filter-section { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .filter-group { display: inline-block; margin-right: 15px; margin-bottom: 10px; }
+        .filter-group label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 14px; }
+        .filter-group input, .filter-group select { padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        .btn { padding: 8px 15px; background: #00A4EF; color: white; border: none; border-radius: 4px; cursor: pointer; text-decoration: none; font-size: 14px; }
+        .btn-clear { background: #252525; }
+        .song-card { background: white; padding: 15px; margin-bottom: 10px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; transition: transform 0.2s, box-shadow 0.2s; }
+        .song-card:hover { transform: translateX(4px); box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        .song-info h3 { margin: 0 0 5px 0; color: #111; }
+        .song-info p { margin: 0; color: #666; font-size: 14px; font-weight: 500; }
+        #global-player-bar { 
+            position: fixed; 
+            bottom: 0; 
+            left: 0; 
+            width: 100%; 
+            background: #111; 
+            border-top: 1px solid #222; 
+            color: white; 
+            padding: 15px 40px; 
+            box-sizing: border-box; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            z-index: 1000; 
+        }
+        .player-controls { display: flex; align-items: center; gap: 20px; }
+        .control-btn { background: none; border: none; color: #aaa; font-size: 20px; cursor: pointer; transition: color 0.2s; padding: 5px; }
+        .control-btn:hover { color: #fff; }
+        #play-pause-btn { font-size: 28px; color: #fff; }
+    </style>
+</head>
+<body>
+    <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 0 20px;">
+    <a href="javascript:void(0);" hx-get="/?sidebar=true" hx-target="#main-content-area" class="sidebar-nav-item">
+
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <h1 style="margin-left: 20px; color: #bababa; display: flex; align-items: center; gap: 12px;">
+                <img src="{% static 'core/js/logo_icon.png' %}" alt="Upload" class="sidebar-icon-png"
+                         style="width: 60px; height: 60px; object-fit: contain; vertical-align: middle; opacity: 0.7; transition: opacity 0.15s;">
+                Elify
+            </h1>
+        </div>
+    </a>
+        <div style="display: flex; align-items: center; gap: 8px; margin-right: 60px;">
+            {% if user.is_authenticated %}
+                <span style="font-size: 16px; color: #c3c3c3;">Logged in as: <strong>{{ user.username }}</strong> | </span>
+                <form method="POST" action="{% url 'logout' %}" style="display: inline; margin: 0; padding: 0;">
+                    {% csrf_token %}
+                    <button type="submit" style="background: none; border: none; color: #00A4EF; font-size: 14px; font-weight: bold; cursor: pointer; padding: 0; font-family: inherit;">
+                        Log Out
+                    </button>
+                </form>
+            {% else %}
+                <span style="font-size: 16px; color: #777;">Viewing as Guest | </span>
+                <a href="/login/" style="color: #00A4EF; text-decoration: none; font-size: 14px; font-weight: bold;">Log In</a>
+            {% endif %}
+        </div>
+    </div>
+
+
+
+    <div id="main-workspace-layout">
+        <aside id="left-navigation-sidebar">
+            <h3 style="margin-top: 0; font-size: 14px; text-transform: uppercase; letter-spacing: 1px;">Menu</h3>
+            <ul class="sidebar-menu-list">
+                <li>
+                    <a href="javascript:void(0);" hx-get="/?sidebar=true" hx-target="#main-content-area" class="sidebar-nav-item">
+                        <img src="{% static 'core/js/home_icon.png' %}" alt="Home" class="sidebar-icon-png"
+                             style="width: 25px; height: 25px; object-fit: contain; vertical-align: middle; filter: invert(1); opacity: 0.7; transition: opacity 0.15s;">
+                        <span>Home / Browse</span> 
+                    </a>
+                </li>
+                
+                {% if user.is_authenticated %}
+                <li>
+                    <a href="javascript:void(0);" hx-get="{% url 'yours_page' %}" hx-target="#main-content-area" class="sidebar-nav-item">
+                        <img src="{% static 'core/js/library_icon.png' %}" alt="Library" class="sidebar-icon-png"
+                                 style="width: 25px; height: 25px; object-fit: contain; vertical-align: middle; filter: invert(1); opacity: 0.7; transition: opacity 0.15s;">
+                            <span>My Uploaded Songs</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/upload/" class="sidebar-nav-item">
+                        <img src="{% static 'core/js/upload_icon.png' %}" alt="Upload" class="sidebar-icon-png"
+                             style="width: 25px; height: 25px; object-fit: contain; vertical-align: middle; filter: invert(1); opacity: 0.7; transition: opacity 0.15s;">
+                        <span>Upload New Song</span>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </aside>
+
+        <section id="center-content-panel" style="margin-bottom: 68px;">
+            <div id="main-content-area" style="width: 100%; ">
+                {% if load_yours %}
+                    {% include 'core/yours.html' with songs=user_songs %}
+                {% else %}
+                    {% include 'core/main_library_snippet.html' %}
+                {% endif %}
+            </div>
+        </section>
+    </div>
+
+
+
+    <div id="queue-slide-panel" style="position: fixed; bottom: -100vh; left: 0; width: 100%; height: calc(100vh - 75px); background: #0b0b0d; color: white; transition: bottom 0.3s ease-in-out; z-index: 999; display: flex; box-sizing: border-box; border-top: 1px solid #222;">
+        <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border-right: 1px solid #222; padding: 40px;">
+            <div style="width: 300px; height: 300px; background: #222; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 80px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); margin-bottom: 25px;">
+                🎵
+            </div>
+            <h2 id="overlay-title" style="margin: 0 0 8px 0; font-size: 28px; text-align: center; color: #fff;">No Track Playing</h2>
+            <p id="overlay-artist" style="margin: 0; font-size: 18px; color: #aaa; text-align: center;">Play or add tracks to the queue.</p>
+        </div>
+
+        <div style="flex: 1; display: flex; flex-direction: column; background: #111;">
+            <div style="padding: 20px; border-bottom: 1px solid #222; display: flex; justify-content: space-between; align-items: center;">
+                <h2 style="margin: 0; font-size: 20px; color: #d8d8d8;">Up Next</h2>
+                <div>
+                    <button class="btn btn-clear" style="font-size: 13px; margin-right: 10px;" onclick="clearQueueEngine(); event.stopPropagation();">Clear Queue</button>
+                </div>
+            </div>
+            
+            <div id="queue-list-display" style="padding: 20px; overflow-y: auto; flex: 1; font-size: 15px; line-height: 1.6;">
+                <p style="color: #666; font-style: italic; text-align: center; margin-top: 40px;">Queue is empty.</p>
+            </div>
+        </div>
+    </div>
+
+
+    <div id="global-player-bar" onclick="toggleQueueOverlaySheet()" style="position: fixed; bottom: 0; left: 0; width: 100%; background: #111; border-top: 1px solid #222; color: white; padding: 12px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; z-index: 1000; cursor: pointer;">
+        <div style="display: flex; align-items: center; width: 100%; gap: 15px;" onclick="event.stopPropagation();">
+
+            <span id="time-current" style="font-size: 12px; color: #aaa; font-family: monospace; min-width: 35px;">0:00</span>
+            <input type="range" id="player-progress-bar" value="0" min="0" max="100" step="0.1" style="flex: 1; height: 4px; cursor: pointer; accent-color: #00A4EF; background: #333; outline: none; border: none; padding: 0;">
+            <span id="time-duration" style="font-size: 12px; color: #aaa; font-family: monospace; min-width: 35px;">0:00</span>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+            <div class="player-controls" style="width: 250px; display: flex; align-items: center; gap: 24px;">
+                <button class="control-btn" onclick="playPreviousTrack(); event.stopPropagation();">
+                    <img src="{% static 'core/js/prev_icon.png' %}" alt="Previous" 
+                         style="width: 18px; height: 18px; object-fit: contain; filter: invert(1); opacity: 0.8; transition: opacity 0.15s ease-in-out;"
+                         onmouseover="this.style.opacity='1';" onmouseout="this.style.opacity='0.8';">
+                </button>
+
+                <button class="control-btn" id="play-pause-btn" onclick="togglePlayPauseState(); event.stopPropagation();" style="display: flex; align-items: center; justify-content: center; padding: 0; font-size: 0; line-height: 0; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.1)';" onmouseout="this.style.transform='none';">
+                    <img src="{% static 'core/js/play_icon.png' %}" alt="Play/Pause" id="play-pause-icon-img" 
+                         style="width: 32px; height: 32px; object-fit: contain; filter: invert(1); vertical-align: middle;">
+                </button>
+
+                <button class="control-btn" onclick="playNextTrack(); event.stopPropagation();" style="display: flex; align-items: center; justify-content: center; padding: 0;">
+                    <img src="{% static 'core/js/next_icon.png' %}" alt="Next" 
+                         style="width: 18px; height: 18px; object-fit: contain; filter: invert(1); opacity: 0.8; transition: opacity 0.15s ease-in-out;"
+                         onmouseover="this.style.opacity='1';" onmouseout="this.style.opacity='0.8';">
+                </button>
+            </div>
+
+            <div id="current-track-info" style="text-align: center; flex: 1; max-width: 400px;">
+                <strong id="player-title" style="color: #00A4EF; display: block; font-size: 15px;">No Track Playing</strong>
+                <small id="player-artist" style="color: #aaa; font-size: 13px;"></small>
+            </div>
+
+            <div class="player-controls">
+                <div style="display: flex; align-items: center; gap: 5px; margin-right: 5px;" onclick="event.stopPropagation();">
+                    <span id="volume-icon" style="font-size: 16px; color: #aaa; cursor: default; user-select: none;">🔊</span>
+                    <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="1" style="width: 70px; height: 4px; cursor: pointer; accent-color: #00A4EF; background: #333; outline: none; border: none; padding: 0;">
+                </div>
+                <button class="control-btn" id="shuffle-toggle" onclick="toggleShuffleState(); event.stopPropagation();" style="display: flex; align-items: center; justify-content: center; padding: 0; background: transparent; border: none; cursor: pointer; outline: none;">
+                    <img src="{% static 'core/js/shuffle_off_icon.png' %}" alt="Shuffle" id="shuffle-icon-img"
+                         style="width: 18px; height: 18px; object-fit: contain; filter: invert(1); opacity: 0.7; transition: opacity 0.15s ease-in-out;"
+                         onmouseover="this.style.opacity='1';" onmouseout="if(!isShuffleActive) this.style.opacity='0.7';">
+                </button>
+                <button class="control-btn" id="repeat-toggle" onclick="toggleRepeatState(); event.stopPropagation();" style="display: flex; align-items: center; justify-content: center; padding: 0; background: transparent; border: none; cursor: pointer; outline: none;">
+                    <img src="{% static 'core/js/repeat_off_icon.png' %}" alt="Repeat Mode" id="repeat-icon-img"
+                         style="width: 18px; height: 18px; object-fit: contain; filter: invert(1); opacity: 0.7; transition: opacity 0.15s ease-in-out;"
+                         onmouseover="this.style.opacity='1';" onmouseout="if(repeatStateLevel === 0) this.style.opacity='0.7';">
+                </button>
+            </div>
+        </div>
+        <audio id="core-audio-engine" style="display: none;"></audio>
+    </div>
+
+    <script>
+        let trackQueue = [];
+        let currentQueueIndex = -1;
+        let isShuffleActive = false;
+        let repeatStateLevel = 0;
+
+        const audioElement = document.getElementById('core-audio-engine');
+        const playPauseBtn = document.getElementById('play-pause-btn');
+        const playerTitle = document.getElementById('player-title');
+        const playerArtist = document.getElementById('player-artist');
+
+        function toggleQueueOverlaySheet() {
+            const panel = document.getElementById('queue-slide-panel');
+            if (panel.style.bottom === "75px") {
+                panel.style.bottom = "-100vh";
+            } else {
+                panel.style.bottom = "75px";
+            }
+        }
+
+        function playSongDirectly(title, artist, fileUrl) {
+            const selectedTrack = { title: title, artist: artist, url: fileUrl };
+            
+            if (trackQueue.length === 0) {
+                trackQueue.push(selectedTrack);
+                currentQueueIndex = 0;
+            } else {
+                trackQueue.splice(currentQueueIndex + 1, 0, selectedTrack);
+                currentQueueIndex++;
+            }
+            loadAndStreamTrack(currentQueueIndex);
+        }
+
+        function addSelectedToQueue() {
+            const checkboxes = document.querySelectorAll('.song-checkbox:checked');
+            if (checkboxes.length === 0) {
+                alert("Please tick at least one song checkbox to queue!");
+                return;
+            }
+
+            checkboxes.forEach(function(box) {
+                trackQueue.push({
+                    title: box.getAttribute('data-title'),
+                    artist: box.getAttribute('data-artist'),
+                    url: box.getAttribute('data-url')
+                });
+                box.checked = false;
+            });
+
+            updateQueuePanelDisplay();
+
+            if (currentQueueIndex === -1 && trackQueue.length > 0) {
+                currentQueueIndex = 0;
+                loadAndStreamTrack(currentQueueIndex);
+            }
+        }
+
+        function loadAndStreamTrack(index) {
+            if (index < 0 || index >= trackQueue.length) return;
+
+            const track = trackQueue[index];
+            
+            playerTitle.innerText = track.title;
+            playerArtist.innerText = track.artist;
+            
+            document.getElementById('overlay-title').innerText = track.title;
+            document.getElementById('overlay-artist').innerText = track.artist;
+            
+            audioElement.src = track.url;
+            audioElement.load();
+            
+            audioElement.play()
+                .then(function() { document.getElementById('play-pause-icon-img').src = "/static/core/js/pause_icon.png"; })
+                .catch(function(err) { console.log("Stream load blocked:", err); });
+
+            updateQueuePanelDisplay();
+        }
+
+        function togglePlayPauseState() {
+            if (currentQueueIndex === -1 && trackQueue.length > 0) {
+                currentQueueIndex = 0;
+                loadAndStreamTrack(currentQueueIndex);
+                return;
+            }
+            if (currentQueueIndex === -1) return;
+
+            if (audioElement.paused) {
+                audioElement.play();
+                document.getElementById('play-pause-icon-img').src = "/static/core/js/pause_icon.png";
+            } else {
+                audioElement.pause();
+                document.getElementById('play-pause-icon-img').src = "/static/core/js/play_icon.png";
+            }
+        }
+
+        function playNextTrack() {
+            if (trackQueue.length === 0) return;
+
+            if (repeatStateLevel === 2) {
+                loadAndStreamTrack(currentQueueIndex);
+                return;
+            }
+
+            if (isShuffleActive) {
+                currentQueueIndex = Math.floor(Math.random() * trackQueue.length);
+            } else {
+                currentQueueIndex++;
+                
+                if (currentQueueIndex >= trackQueue.length) {
+                    if (repeatStateLevel === 1) {
+                        currentQueueIndex = 0;
+                    } else {
+                        currentQueueIndex = trackQueue.length - 1;
+                        audioElement.pause();
+                        document.getElementById('play-pause-icon-img').src = "/static/core/js/play_icon.png";
+                        return;
+                    }
+                }
+            }
+            loadAndStreamTrack(currentQueueIndex);
+        }
+
+        function playPreviousTrack() {
+            if (trackQueue.length === 0 || currentQueueIndex <= 0) return;
+            currentQueueIndex--;
+            loadAndStreamTrack(currentQueueIndex);
+        }
+
+        function toggleShuffleState() {
+            isShuffleActive = !isShuffleActive;
+            const shuffleImg = document.getElementById('shuffle-icon-img');
+
+            if (isShuffleActive) {
+                shuffleImg.src = "/static/core/js/shuffle_on_icon.png";
+                shuffleImg.style.opacity = "1";
+            } else {
+                shuffleImg.src = "/static/core/js/shuffle_off_icon.png";
+                shuffleImg.style.opacity = "0.7";
+            }
+            console.log("Shuffle engine mode active:", isShuffleActive);
+        }
+
+
+        function toggleRepeatState() {
+            const repeatImg = document.getElementById('repeat-icon-img');
+            
+
+            repeatStateLevel = (repeatStateLevel + 1) % 3;
+            
+            if (repeatStateLevel === 0) {
+
+                repeatImg.src = "/static/core/js/repeat_off_icon.png";
+                repeatImg.style.opacity = "0.7";
+            } else if (repeatStateLevel === 1) {
+                repeatImg.src = "/static/core/js/repeat_all_icon.png";
+                repeatImg.style.opacity = "1";
+            } else if (repeatStateLevel === 2) {
+                repeatImg.src = "/static/core/js/repeat_now_icon.png";
+                repeatImg.style.opacity = "1";
+            }
+            console.log("Repeat queue level state tracker:", repeatStateLevel);
+        }
+
+        function updateQueuePanelDisplay() {
+            const display = document.getElementById('queue-list-display');
+            if (trackQueue.length === 0) {
+                display.innerHTML = '<p style="color: #666; font-style: italic; text-align: center; margin-top: 40px;">Queue is empty.</p>';
+                return;
+            }
+
+            let html = '<div style="display: flex; flex-direction: column; gap: 10px;">';
+            trackQueue.forEach((track, idx) => {
+                const isCurrent = (idx === currentQueueIndex) ? 'color: #00A4EF; background: #1a1a22; border-radius: 4px; padding: 8px;' : 'padding: 8px; border-bottom: 1px solid #222;';
+                html += `<div style="${isCurrent}">
+                            <span>${idx + 1}. <strong>${track.title}</strong> <small style="color: #aaa;">- ${track.artist}</small></span>
+                         </div>`;
+            });
+            html += '</div>';
+            display.innerHTML = html;
+        }
+
+        function clearQueueEngine() {
+            trackQueue = [];
+            currentQueueIndex = -1;
+            audioElement.src = "";
+            playerTitle.innerText = "No Track Playing";
+            playerArtist.innerText = "";
+            document.getElementById('overlay-title').innerText = "No Track Playing";
+            document.getElementById('overlay-artist').innerText = "";
+            document.getElementById('play-pause-icon-img').src = "/static/core/js/play_icon.png";
+            updateQueuePanelDisplay();
+        }
+
+        audioElement.addEventListener('ended', function() {
+            playNextTrack();
+        });
+
+
+        const progressBar = document.getElementById('player-progress-bar');
+        const timeCurrentDisplay = document.getElementById('time-current');
+        const timeDurationDisplay = document.getElementById('time-duration');
+        let isUserDraggingProgressBar = false; 
+
+        audioElement.addEventListener('loadedmetadata', function() {
+            progressBar.max = audioElement.duration;
+            progressBar.value = 0;
+            timeDurationDisplay.innerText = formatClockTime(audioElement.duration);
+        });
+
+        audioElement.addEventListener('timeupdate', function() {
+            if (!isUserDraggingProgressBar) {
+                progressBar.value = audioElement.currentTime;
+                timeCurrentDisplay.innerText = formatClockTime(audioElement.currentTime);
+            }
+        });
+
+        progressBar.addEventListener('input', function() {
+            isUserDraggingProgressBar = true;
+            timeCurrentDisplay.innerText = formatClockTime(progressBar.value);
+        });
+
+        progressBar.addEventListener('change', function() {
+            const wasAudioPlaying = !audioElement.paused;
+            if (wasAudioPlaying) {
+                audioElement.pause();
+            }
+            
+            audioElement.currentTime = progressBar.value;
+            
+            isUserDraggingProgressBar = false;
+            
+            if (wasAudioPlaying) {
+                audioElement.play()
+                    .catch(err => console.log("Seek recovery stream error caught:", err));
+            }
+            
+            console.log("Timeline seek safelock executed successfully at second:", progressBar.value);
+        });
+
+
+                const volumeSlider = document.getElementById('volume-slider');
+        const volumeIcon = document.getElementById('volume-icon');
+
+        volumeSlider.addEventListener('input', function() {
+            const currentVolume = volumeSlider.value;
+            
+            audioElement.volume = currentVolume;
+            
+            if (Number(currentVolume) === 0) {
+                volumeIcon.innerText = "🔇";
+                volumeIcon.style.color = "#dc3545";
+            } else if (currentVolume < 0.4) {
+                volumeIcon.innerText = "🔈";
+                volumeIcon.style.color = "#aaa";
+            } else if (currentVolume < 0.7) {
+                volumeIcon.innerText = "🔉";
+                volumeIcon.style.color = "#aaa";
+            } else {
+                volumeIcon.innerText = "🔊";
+                volumeIcon.style.color = "#aaa";
+            }
+        });
+
+                function toggleSelectAllTrackboxes(masterElement) {
+            const trackCheckboxes = document.querySelectorAll('.song-checkbox');
+            
+            trackCheckboxes.forEach(function(box) {
+                box.checked = masterElement.checked;
+            });
+            
+            console.log("Master Select All checkbox clicked. Synced state:", masterElement.checked);
+        }
+
+    </script>
+
+
+</body>
+</html>

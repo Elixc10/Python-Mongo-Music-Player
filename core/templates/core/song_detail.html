@@ -1,0 +1,33 @@
+<div style="background: rgb(41, 41, 41); padding: 40px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); max-width: 600px; margin: auto; margin-top: 100px; text-align: center;">
+    <h1 style="margin-bottom: 5px; color: #cecece;">{{ song.title }}</h1>
+    <h3 style="margin-top: 0; color: #666; font-weight: normal; margin-bottom: 30px;">by {{ song.artist|join:", " }}</h3>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; text-align: left; margin-bottom: 35px; background: #232323; padding: 20px; border-radius: 8px; border: 1px solid #5c5c5c;">
+        <div style="display: flex; flex-direction: column;">
+            <strong style="color: #777; font-size: 12px; text-transform: uppercase; margin-bottom: 3px;">Genre(s)</strong>
+            <span style="font-weight: bold; color: #cecece;">{{ song.genre|join:", " }}</span>
+        </div>
+        <div style="display: flex; flex-direction: column;">
+            <strong style="color: #777; font-size: 12px; text-transform: uppercase; margin-bottom: 3px;">Language</strong>
+            <span style="font-weight: bold; color: #cecece;">{{ song.language }}</span>
+        </div>
+        <div style="display: flex; flex-direction: column;">
+            <strong style="color: #777; font-size: 12px; text-transform: uppercase; margin-bottom: 3px;">Year Released</strong>
+            <span style="font-weight: bold; color: #cecece;">{{ song.year_released }}</span>
+        </div>
+        <div style="display: flex; flex-direction: column;">
+            <strong style="color: #777; font-size: 12px; text-transform: uppercase; margin-bottom: 3px;">Curated By</strong>
+            <span style="font-weight: bold; color: #cecece;">{{ song.uploaded_by }}</span>
+        </div>
+    </div>
+
+    {% if source_origin == 'yours' %}
+        <a href="javascript:void(0);" hx-get="{% url 'yours_page' %}" hx-target="#main-content-area" class="btn" style="background-color: #6c757d; text-decoration: none; padding: 10px 20px; border-radius: 50px; color: white; display: inline-block; font-size: 14px; font-weight: bold;">
+            ← Back to My Library
+        </a>
+    {% else %}
+        <a href="javascript:void(0);" hx-get="/?sidebar=true&{{ search_query_string }}" hx-target="#main-content-area" class="btn" style="background-color: #6c757d; text-decoration: none; padding: 10px 20px; border-radius: 50px; color: white; display: inline-block; font-size: 14px; font-weight: bold;">
+            ← Back to Library
+        </a>
+    {% endif %}
+</div>

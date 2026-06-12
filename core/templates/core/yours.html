@@ -1,0 +1,28 @@
+<div style="background-color: transparent; padding: 10px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h1 style="margin: 0; color: #ffffff; font-size: 24px;">Your Uploaded Songs</h1>
+    </div>
+    <p style="color: #b3b3b3; margin-top: -10px; margin-bottom: 25px;">Logged in as: <strong style="color: #fff;">{{ user.username }}</strong></p>
+    
+    <div id="personal-library" style="display: flex; flex-direction: column; gap: 4px;">
+        {% for song in songs %}
+            <div class="spotify-track-row">
+                
+                <a href="javascript:void(0);" hx-get="{% url 'song_detail' song.id %}?src=yours" hx-target="#main-content-area" style="text-decoration: none; color: inherit; flex: 1; display: block;">
+                    <div class="track-text-details">
+                        <h3>{{ song.title }}</h3>
+                        <p>{{ song.artist|join:", " }}</p>
+                    </div>
+                </a>
+                
+                <div style="display: flex; align-items: center; gap: 20px; z-index: 10;">
+                    <a href="{% url 'update_song' song.id %}" style="color: #007bff; text-decoration: none; font-weight: bold; font-size: 14px;">Edit</a>
+                    <a href="{% url 'delete_song' song.id %}" onclick="return confirm('Are you sure you want to permanently delete this track off your laptop?');" style="color: #dc3545; text-decoration: none; font-weight: bold; font-size: 14px;">Delete</a>
+                </div>
+            </div>
+        {% empty %}
+            <p style="color: #b3b3b3; font-style: italic; text-align: center; margin-top: 40px;">You haven't uploaded any music tracks under this user account yet.</p>
+        {% endfor %}
+    </div>
+</div>
+

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Edit Song Details</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background-color: #121212; }
+        .form-container { background: #1f1f1f; padding: 30px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); max-width: 500px; margin: auto; }
+        .form-group { margin-bottom: 15px; color: rgb(198, 198, 198);}
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .form-group input, .form-group select { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        .btn { padding: 10px 15px; background: #727272; color: white; border: none; border-radius: 4px; cursor: pointer; width: 35%; font-size: 16px; }
+        .additional-artist-input { margin-top: 8px; }
+        .back-link { 
+            position: absolute; 
+            top: 35px;         
+            right: 30px;      
+            color: #00A4EF; 
+            text-decoration: none; 
+            font-size: 14px;
+            font-weight: bold;
+            transition: opacity 0.15s ease;
+        }
+
+        .minimalist-genres-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px 40px;
+            margin-top: 12px;
+            width: 100%;
+            max-width: 500px;
+        }
+        
+        .minimalist-checkbox-row {
+            display: flex !important;
+            flex-direction: row-reverse !important;
+            justify-content: flex-end !important;
+            align-items: center !important;
+            gap: 12px !important;
+            font-size: 15px;
+            font-weight: 500;
+            color: #ffffff;
+            cursor: pointer;
+            user-select: none;
+            width: 100%;
+            white-space: nowrap !important; 
+        }
+        
+        .minimalist-checkbox-row input[type="checkbox"] {
+            transform: scale(1.2);
+            accent-color: #1db954;
+            cursor: pointer;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        ul#id_genre { list-style-type: none; padding: 0; margin: 5px 0 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        ul#id_genre li { display: flex; align-items: center; font-weight: normal; font-size: 14px; }
+        ul#id_genre input[type="checkbox"] { width: auto !important; margin-right: 8px; cursor: pointer; }
+        
+    </style>
+</head>
+<body>
+
+    <div class="form-container">
+        <a href="/yours/" class="back-link">Cancel</a>
+        <h2 style="color:#d1d1d1">Edit Song: "{{ song.title }}"</h2>
+        
+        <form method="POST" enctype="multipart/form-data" hx-boost="false">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label>Title</label>
+                {{ form.title }}
+            </div>
+
+            <div class="form-group">
+                <label>Artist(s)</label>
+                
+                <div id="additional-artists-container">
+                    {% for current_artist in song.artist %}
+                        <div class="form-group additional-artist-input" style="display: flex; align-items: center; gap: 10px; margin-top: 8px;">
+                            <input type="text" name="artist_additional" value="{{ current_artist }}" required style="flex: 1;">
+                            <button type="button" class="existing-delete-btn" style="background: none; border: none; cursor: pointer; font-size: 14px; padding: 5px;">❌</button>
+                        </div>
+                    {% empty %}
+                        <div class="form-group additional-artist-input" style="display: flex; align-items: center; gap: 10px; margin-top: 8px;">
+                            <input type="text" name="artist_additional" placeholder="Primary Artist Name" required style="flex: 1;">
+                        </div>
+                    {% endfor %}
+                </div>
+                
+                <button type="button" id="add-artist-btn" class="btn btn-add" style="margin-top: 10px;">Add More Artist</button>
+            </div>
+
+            <div class="form-group">
+                <label>Year released</label>
+                {{ form.year_released }}
+            </div>
+
+            <div class="form-group">
+                <label style="font-weight: bold; display: block; margin-bottom: 15px;">Genre</label>
+                
+                <div class="minimalist-genres-grid">
+                    {% for choice in form.genre %}
+                        <label class="minimalist-checkbox-row">
+                            {{ choice.tag }}
+                            <span>{{ choice.choice_label }}</span>
+                        </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Language</label>
+                <select name="language_dropdown" id="language_dropdown" required>
+                    {% for lang in available_languages %}
+                        {% if lang %}
+                            <option value="{{ lang }}" {% if song.language == lang %}selected{% endif %}>{{ lang }}</option>
+                        {% endif %}
+                    {% endfor %}
+                    <option value="ADD_NEW">Add a New Language...</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="custom_language_group" style="display: none;">
+                <label>Specify New Language Name</label>
+                <input type="text" name="language_custom" id="language_custom" placeholder="e.g., Spanish, German, Thai">
+            </div>
+
+            <div class="form-group">
+                <label>Audio File Track</label>
+                {{ form.file }}
+            </div>
+            
+            <button type="submit" class="btn">Save Changes</button>
+        </form>
+
+    </div>
+
+    <script>
+        const dropdown = document.getElementById('language_dropdown');
+        const customGroup = document.getElementById('custom_language_group');
+        const customInput = document.getElementById('language_custom');
+
+        dropdown.addEventListener('change', function() {
+            if (dropdown.value === 'ADD_NEW') {
+                customGroup.style.display = 'block';
+                customInput.required = true;
+            } else {
+                customGroup.style.display = 'none';
+                customInput.required = false;
+            }
+        });
+
+        document.getElementById('add-artist-btn').addEventListener('click', function() {
+            const container = document.getElementById('additional-artists-container');
+            const rowWrapper = document.createElement('div');
+            rowWrapper.className = 'form-group additional-artist-input';
+            rowWrapper.style.display = 'flex';
+            rowWrapper.style.alignItems = 'center';
+            rowWrapper.style.gap = '10px';
+            rowWrapper.style.marginTop = '8px';
+
+            const inputField = document.createElement('input');
+            inputField.type = 'text';
+            inputField.name = 'artist_additional';
+            inputField.placeholder = 'Collaborating Artist Name';
+            inputField.required = true;
+            inputField.style.flex = '1';
+
+            const deleteBtn = document.createElement('button');
+            deleteBtn.type = 'button';
+            deleteBtn.innerText = '❌';
+            deleteBtn.style.background = 'none';
+            deleteBtn.style.border = 'none';
+            deleteBtn.style.cursor = 'pointer';
+            deleteBtn.style.fontSize = '14px';
+            deleteBtn.style.padding = '5px';
+
+            deleteBtn.addEventListener('click', function() {
+                rowWrapper.remove();
+            });
+
+            rowWrapper.appendChild(inputField);
+            rowWrapper.appendChild(deleteBtn);
+            container.appendChild(rowWrapper);
+        });
+
+        document.querySelectorAll('.existing-delete-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                btn.closest('.additional-artist-input').remove();
+            });
+        });
+    </script>
+
+</body>
+</html>
